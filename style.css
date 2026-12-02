@@ -1,0 +1,262 @@
+/* 전체 기본 설정 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+  background-color: #0f172a; /* 어두운 남색 배경 */
+  color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  line-height: 1.5;
+}
+
+/* 중앙 카드 컨테이너 */
+.card {
+  background-color: #1e293b; /* 짙은 회색 카드 */
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 32px 28px;
+  width: 100%;
+  max-width: 600px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+
+/* 프로젝터용 넓은 화면 카드 (3단계 발표 화면에서 활용) */
+.card-wide {
+  max-width: 960px;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: #94a3b8;
+  font-size: 0.95rem;
+  margin-bottom: 24px;
+}
+
+/* 입력 폼 영역 */
+.form-group {
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #e2e8f0;
+}
+
+input[type="text"],
+input[type="url"] {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #475569;
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+input[type="text"]:focus,
+input[type="url"]:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.help-text {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+/* 기본 보라색 버튼 */
+.btn-primary {
+  width: 100%;
+  padding: 15px 20px;
+  background-color: #6366f1; /* 보라색 버튼 */
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #4f46e5;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-primary:disabled {
+  background-color: #475569;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* 상태 및 오류 메시지 */
+.status-msg {
+  margin-top: 16px;
+  font-size: 0.92rem;
+  color: #38bdf8;
+  min-height: 22px;
+  word-break: keep-all;
+}
+
+.status-msg.error {
+  color: #f87171;
+  font-weight: 600;
+}
+
+/* =========================================
+   카훗(Kahoot) 스타일 4지선다 선택지 버튼
+   (2단계 join.html 및 3단계 present.html 공용)
+   ========================================= */
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.option-btn {
+  padding: 20px 16px;
+  border: none;
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 76px;
+  word-break: keep-all;
+  transition: transform 0.12s, opacity 0.2s;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.option-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.option-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.option-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+/* 1번(빨강), 2번(파랑), 3번(노랑), 4번(초록) */
+.opt-1 { background-color: #e21b3c; }
+.opt-2 { background-color: #1368ce; }
+.opt-3 { background-color: #d89e00; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.opt-4 { background-color: #26890c; }
+
+/* =========================================
+   최종 1·2·3등 시상대 (Podium) 스타일
+   ========================================= */
+.podium-container {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 20px;
+}
+
+.podium-item {
+  flex: 1;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.podium-name {
+  font-weight: 800;
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.podium-score {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+.podium-block {
+  width: 100%;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+/* 1등(금), 2등(은), 3등(동) 높이 및 색상 차별화 */
+.podium-1 .podium-block {
+  height: 160px;
+  background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+  font-size: 2rem;
+}
+
+.podium-2 .podium-block {
+  height: 120px;
+  background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+  font-size: 1.6rem;
+}
+
+.podium-3 .podium-block {
+  height: 90px;
+  background: linear-gradient(180deg, #fdba74 0%, #d97706 100%);
+  font-size: 1.4rem;
+}
+
+/* 모바일 화면 반응형 처리 */
+@media (max-width: 600px) {
+  .card {
+    padding: 24px 18px;
+  }
+
+  h1 {
+    font-size: 1.65rem;
+  }
+
+  .options-grid {
+    grid-template-columns: 1fr; /* 모바일에서는 1열로 크게 배치 */
+  }
+}

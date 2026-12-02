@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>실시간 퀴즈쇼 - 강사 홈</title>
+  <!-- 공통 디자인 CSS 연결 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="card">
+    <h1>🎯 실시간 퀴즈쇼</h1>
+    <p class="subtitle">구글 스프레드시트(웹 게시 CSV) 문제를 불러와 퀴즈방을 만듭니다.</p>
+
+    <!-- 구글 시트 CSV 주소 입력 영역 -->
+    <div class="form-group">
+      <label for="csvUrlInput">구글 시트 웹 게시 CSV 링크</label>
+      <input
+        type="url"
+        id="csvUrlInput"
+        value="https://docs.google.com/spreadsheets/d/e/2PACX-1vR1J0J7HVzhNbS5z6OSEriW4--pHmMNKzs-IE_Cdi0-AO2ZRz-F_pCdrpE8xuBYkqcePprRqNIHJDdX/pub?gid=0&single=true&output=csv"
+        placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
+      >
+      <p class="help-text">※ 열 순서: 번호 | 문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답번호(1~4) | 해설</p>
+    </div>
+
+    <!-- 퀴즈방 생성 버튼 -->
+    <button id="createBtn" class="btn-primary" onclick="createQuizRoom()">
+      새 퀴즈방 만들기
+    </button>
+
+    <!-- 진행 상태 및 오류 안내 영역 -->
+    <div id="statusMsg" class="status-msg"></div>
+  </main>
+
+  <!-- 1. Firebase SDK (CDN compat 10.12.2 버전) 불러오기 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- 2. Firebase 설정 파일 불러오기 -->
+  <script src="firebase-config.js"></script>
+
+  <!-- 3. CSV 파싱 및 퀴즈방 생성 스크립트 -->
+  <script>
+    /**
+     * 문장 안에 쉼표(,)가 있거나 큰따옴표("...")로 감싸진 셀도 깨지지 않게
+     * CSV 텍스트 전체를 2차원 배열(행 x 열)로 안전하게 변환하는 함수
+     */
+    function parseCSV(csvText) {
+      const rows = [];
+      let currentRow = [];
+      let currentCell = "";
+      let insideQuotes = false;
+
+      for (let i = 0; i < csvText.length; i++) {
+        const char = csvText[i];
+        const nextChar = csvText[i + 1];
+
+        if (char === '"') {
+          if (insideQuotes && nextChar === '"') {
+            // 따옴표 안의 연속 따옴표("")는 실제 따옴표 1개로 처리
+            currentCell += '"';
+            i++;
+          } else {
+            // 따옴표 열림/닫힘 상태 전환
+            insideQuotes = !insideQuotes;
+          }
+        } else if (char === ',' && !insideQuotes) {
+          // 따옴표 밖의 쉼표는 다음 칸(열)으로 구분
+          currentRow.push(currentCell.trim());
+          currentCell = "";
+        } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !insideQuotes) {
+          // 따옴표 밖의 줄바꿈은 다음 줄(행)으로 구분
+          if (char === '\r') i++;
+          currentRow.push(currentCell.trim());
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = "";
+        } else {
+          currentCell += char;
+        }
+      }
+
+      // 마지막 칸과 마지막 행 처리
+      if (currentCell.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentCell.trim());
+        rows.push(currentRow);
+      }
+
+      return rows;
+    }
+
+    /**
+     * 파싱된 2차원 배열에서 1행(헤더)을 제외하고 문제 객체 배열로 변환
+     * 열 구조: [0]번호 | [1]문제 | [2]보기1 | [3]보기2 | [4]보기3 | [5]보기4 | [6]정답번호(1~4) | [7]해설
+     */
+    function buildQuestionsFromCSV(csvText) {
+      const rows = parseCSV(csvText);
+      const questions = [];
+
+      // i = 1 부터 시작하여 1행(헤더)을 건너뜁니다.
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        // 필수 열이 부족한 빈 줄 건너뛰기
+        if (!cols || cols.length < 7) continue;
+
+        const qText = cols[1] || "";
+        const opt1 = cols[2] || "";
+        const opt2 = cols[3] || "";
+        const opt3 = cols[4] || "";
+        const opt4 = cols[5] || "";
+        const answerNum = parseInt(cols[6], 10);
+        const explanation = cols[7] || "해설이 없습니다.";
+
+        // 문제 텍스트가 있고 정답번호가 1~4 사이인 올바른 행만 추가
+        if (qText && answerNum >= 1 && answerNum <= 4) {
+          questions.push({
+            q: qText,
+            options: [opt1, opt2, opt3, opt4],
+            answer: answerNum,
+            explanation: explanation
+          });
+        }
+      }
+
+      return questions;
+    }
+
+    // 1000 ~ 9999 사이의 무작위 4자리 숫자 코드 생성
+    function generate4DigitCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    // Firebase DB에 이미 존재하는 방 코드가 아닌지 확인해 고유한 4자리 코드 반환
+    async function getUniqueRoomCode() {
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const code = generate4DigitCode();
+        const snapshot = await db.ref("rooms/" + code).once("value");
+        if (!snapshot.exists()) {
+          return code;
+        }
+      }
+      throw new Error("사용 가능한 4자리 방 코드를 생성하지 못했습니다. 다시 시도해 주세요.");
+    }
+
+    // '새 퀴즈방 만들기' 버튼 클릭 시 실행되는 메인 함수
+    async function createQuizRoom() {
+      const urlInput = document.getElementById("csvUrlInput");
+      const btn = document.getElementById("createBtn");
+      const statusMsg = document.getElementById("statusMsg");
+      const csvUrl = urlInput.value.trim();
+
+      if (!csvUrl) {
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = "구글 시트 웹 게시 CSV 링크를 입력해 주세요.";
+        return;
+      }
+
+      // 중복 클릭 방지
+      btn.disabled = true;
+      btn.textContent = "문제를 불러오는 중...";
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "구글 시트에서 퀴즈 데이터를 가져오고 있습니다...";
+
+      try {
+        // 1. 구글 시트 CSV 데이터 가져오기
+        const response = await fetch(csvUrl);
+        if (!response.ok) {
+          throw new Error("CSV 파일을 불러오지 못했습니다. (HTTP " + response.status + ")");
+        }
+        const csvText = await response.text();
+
+        // 2. CSV 텍스트를 문제 배열로 변환
+        const questions = buildQuestionsFromCSV(csvText);
+        if (questions.length === 0) {
+          throw new Error("유효한 퀴즈 문제를 찾지 못했습니다. 시트 열 순서와 정답번호(1~4)를 확인해 주세요.");
+        }
+
+        statusMsg.textContent = `총 ${questions.length}문제를 불러왔습니다. 퀴즈방을 생성합니다...`;
+
+        // 3. 중복되지 않는 4자리 방 번호 발급
+        const roomCode = await getUniqueRoomCode();
+
+        // 4. Firebase Realtime Database에 방 초기 상태 저장
+        await db.ref("rooms/" + roomCode).set({
+          createdAt: firebase.database.ServerValue.TIMESTAMP,
+          status: "waiting",
+          currentQ: 0,
+          questions: questions
+        });
+
+        // 5. 강사 발표 화면(present.html)으로 이동
+        window.location.href = "present.html?code=" + roomCode;
+
+      } catch (error) {
+        console.error("퀴즈방 생성 오류:", error);
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = "오류: " + error.message;
+        btn.disabled = false;
+        btn.textContent = "새 퀴즈방 만들기";
+      }
+    }
+  </script>
+
+</body>
+</html>
